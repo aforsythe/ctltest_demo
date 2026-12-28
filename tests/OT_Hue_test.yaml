@@ -1,3 +1,6 @@
+# Shows: a function that returns a struct, and a test for a problem you know
+# about but have not fixed yet.
+
 version: 1
 suite: OT_Hue
 
@@ -12,73 +15,45 @@ defaults:
     abs: 1.0e-6
 
 tests:
-  - id: zero_degrees_is_identity
+
+  # ---- A struct as the answer ------------------------------------------
+  #
+  # rotate_hue returns a struct with four members. List all of them.
+
+  - id: no_rotation_changes_nothing
     function: OT_Hue::rotate_hue
     inputs: { R: 0.5, G: 0.3, B: 0.2, degrees: 0.0 }
-    tolerance: { ulp: 2 }
     oracle:
       inline:
-        return:
-          R: 0.5
-          G: 0.3
-          B: 0.2
-          angle_deg: 0.0
+        return: { R: 0.5, G: 0.3, B: 0.2, angle_deg: 0.0 }
 
-  - id: one_twenty_degrees_red_to_green
-    description: 120° around the (1,1,1) axis sends R -> G.
+  - id: rotate_hue
     function: OT_Hue::rotate_hue
-    inputs: { R: 1.0, G: 0.0, B: 0.0, degrees: 120.0 }
-    tolerance:
-      abs: 1.0e-6
-      per_field:
-        return.R: { abs: 1.0e-6 }
-        return.B: { abs: 1.0e-6 }
-    oracle:
-      inline:
-        return:
-          R: 0.0
-          G: 1.0
-          B: 0.0
-          angle_deg: 120.0
+    table:
+      inputs:  [R, G, B, degrees]
+      outputs: [return]
+      rows:
+        # A third of a turn takes red to green, and two thirds to blue.
+        - [1.0, 0.0, 0.0, 120.0,  { R: 0.0, G: 1.0, B: 0.0, angle_deg: 120.0 }]
+        - [1.0, 0.0, 0.0, 240.0,  { R: 0.0, G: 0.0, B: 1.0, angle_deg: 240.0 }]
+        # Grey has no hue, so turning it does nothing.
+        - [0.5, 0.5, 0.5, 180.0,  { R: 0.5, G: 0.5, B: 0.5, angle_deg: 180.0 }]
+        # An in-between angle.
+        - [1.0, 0.0, 0.0, 45.0,   { R: 0.80473785, G: 0.50587936, B: -0.31061722, angle_deg: 45.0 }]
 
-  - id: one_eighty_on_grey_is_identity
-    description: A neutral grey is a fixed point of any axial rotation.
-    function: OT_Hue::rotate_hue
-    inputs: { R: 0.5, G: 0.5, B: 0.5, degrees: 180.0 }
-    tolerance: { abs: 1.0e-6 }
-    oracle:
-      inline:
-        return:
-          R: 0.5
-          G: 0.5
-          B: 0.5
-          angle_deg: 180.0
+  # ---- A problem you know about ----------------------------------------
+  #
+  # 480 degrees is a full turn plus 120. We would like angle_deg to come back
+  # as 120, but rotate_hue returns 480. `known_failure: true` says "this is
+  # wrong and we know it": the wrong answer shows as PASS, so the other tests
+  # stay easy to read. Once someone fixes rotate_hue, this test reports
+  # UNEXPECTED PASS and fails, to remind you to delete the known_failure line.
 
-  - id: forty_five_on_red
-    function: OT_Hue::rotate_hue
-    inputs: { R: 1.0, G: 0.0, B: 0.0, degrees: 45.0 }
-    tolerance: { abs: 1.0e-5 }
-    oracle:
-      inline:
-        return:
-          R:  0.804737854124365
-          G:  0.5058793634016805
-          B: -0.31061721752604554
-          angle_deg: 45.0
-
-  - id: deliberate_xfail_tight_tol
-    description: |
-      known_failure: an unsatisfiable abs:1e-30 tolerance on a value that's
-      only stable to ~1 ULP. Reports XFAIL so the suite stays green; if the
-      math ever became bit-exact this would flip to UnexpectedPass.
-    function: OT_Hue::rotate_hue
+  - id: angle_over_360_wraps_around
+    description: Known problem. angle_deg should come back as 120, not 480.
     known_failure: true
-    inputs: { R: 1.0, G: 0.0, B: 0.0, degrees: 120.0 }
-    tolerance: { abs: 1.0e-30 }
+    function: OT_Hue::rotate_hue
+    inputs: { R: 1.0, G: 0.0, B: 0.0, degrees: 480.0 }
     oracle:
       inline:
-        return:
-          R: 0.0
-          G: 1.0
-          B: 0.0
-          angle_deg: 120.0
+        return: { R: 0.0, G: 1.0, B: 0.0, angle_deg: 120.0 }

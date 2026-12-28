@@ -1,7 +1,8 @@
-// encoded -> linear -> view gain -> tonescale -> XYZ round-trip -> encoded.
+// encoded -> linear -> view gain -> tonescale -> XYZ and back -> encoded.
 //
-// The XYZ leg is a deliberate round-trip (no CAT, no cross-talk) so the
-// image oracle can predict outputs analytically.
+// Going to XYZ and straight back changes nothing. A real transform would do
+// more here. This one is kept simple so that the right answers can be worked
+// out separately, in scripts/build_reference_exr.py.
 
 import "OT_Encoding";
 import "OT_Colorspace";

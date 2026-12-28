@@ -1,11 +1,11 @@
+# Shows: running a whole image through a transform and comparing the result
+# with a reference image.
+
 version: 1
 suite: OT_OutputTransform
 
 modules:
   - OT_OutputTransform
-  - OT_Encoding
-  - OT_Colorspace
-  - OT_Tonescale
 
 module_paths:
   - ../ctl
@@ -15,48 +15,42 @@ defaults:
     abs: 1.0e-5
 
 tests:
-  - id: black_in_black_out
-    function: OT_OutputTransform::output_transform_pixel
-    inputs: { R: 0.0, G: 0.0, B: 0.0 }
-    tolerance: { abs: 1.0e-6 }
-    oracle:
-      inline:
-        R_out: 0.0
-        G_out: 0.0
-        B_out: 0.0
 
-  - id: middle_grey_compresses
-    description: Encoded 0.5 compresses under SDR tonescale; expected from build_reference_exr.py.
-    function: OT_OutputTransform::output_transform_pixel
-    inputs: { R: 0.5, G: 0.5, B: 0.5 }
-    tolerance: { abs: 5.0e-5 }
-    oracle:
-      inline:
-        R_out: 0.41667664
-        G_out: 0.41667664
-        B_out: 0.41667664
+  # Start with a few single pixels. When one of these fails, it is much easier
+  # to work out why than it is with a whole image.
 
-  - id: macbeth_chain_image
-    description: 24x1 Macbeth-like patch strip diffed against the reference EXR.
+  - id: grey_pixels
+    description: Black, middle grey and white.
+    function: OT_OutputTransform::output_transform_pixel
+    table:
+      inputs:  [R, G, B]
+      outputs: [R_out, G_out, B_out]
+      rows:
+        - [0.0, 0.0, 0.0,  0.0,        0.0,        0.0]
+        - [0.5, 0.5, 0.5,  0.41667664, 0.41667664, 0.41667664]
+        - [1.0, 1.0, 1.0,  0.70503970, 0.70503970, 0.70503970]
+
+  # ---- An image --------------------------------------------------------
+  #
+  # The input is a strip of 24 color patches, like a Macbeth chart. Every pixel
+  # goes through the function, and the result is compared with the reference
+  # image. scripts/build_reference_exr.py makes both images, doing the same
+  # math in Python so that the reference does not come from the CTL itself.
+  #
+  # If this test fails, two images appear next to the reference so you can see
+  # what went wrong: one ending in .actual.exr and one ending in .diff.exr.
+
+  - id: color_patches
+    description: 24 color patches match the reference image.
     mode: image
     function: OT_OutputTransform::output_transform_pixel
     image:
       input: references/macbeth_rec709_src.exr
-      input_channels:
-        R: R
-        G: G
-        B: B
-      output_channels:
-        R: R_out
-        G: G_out
-        B: B_out
-      ulp_precision: float
+      input_channels:  { R: R, G: G, B: B }                 # CTL input: image channel
+      output_channels: { R: R_out, G: G_out, B: B_out }     # image channel: CTL output
     tolerance:
-      abs: 1.0e-5
-      ulp: 8
+      abs: 1.0e-6
       per_channel:
-        G: { ulp: 4 }
-        B: { ulp: 16 }
+        B: { abs: 2.0e-6 }            # one channel can have its own limit
     oracle:
       exr: references/macbeth_rec709_ref.exr
-      max_failing_pixels: 0

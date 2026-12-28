@@ -1,9 +1,13 @@
+# Shows: testing a CTL file that imports another CTL file.
+#
+# OT_DisplayP3.ctl imports OT_Encoding.ctl. Nothing special is needed, as long
+# as both files are in a folder listed under `module_paths`.
+
 version: 1
 suite: OT_DisplayP3
 
 modules:
   - OT_DisplayP3
-  - OT_Encoding
 
 module_paths:
   - ../ctl
@@ -13,45 +17,29 @@ defaults:
     abs: 1.0e-5
 
 tests:
-  - id: white_to_xyz_d65
-    function: OT_DisplayP3::displayp3_rgb_to_xyz
-    inputs: { R: 1.0, G: 1.0, B: 1.0 }
-    tolerance: { abs: 1.0e-5 }
-    oracle:
-      inline:
-        X: 0.950455927051671
-        Y: 1.0
-        Z: 1.0890577507598789
 
-  - id: red_primary_to_xyz
+  - id: displayp3_rgb_to_xyz
+    description: White gives the D65 white point, and red gives the P3 red primary.
     function: OT_DisplayP3::displayp3_rgb_to_xyz
-    inputs: { R: 1.0, G: 0.0, B: 0.0 }
-    oracle:
-      inline:
-        X: 0.486570948648216
-        Y: 0.228974564775377
-        Z: 0.0
+    table:
+      inputs:  [R, G, B]
+      outputs: [X, Y, Z]
+      rows:
+        - [1.0, 1.0, 1.0,  0.95045593, 1.0,        1.08905775]
+        - [1.0, 0.0, 0.0,  0.48657095, 0.22897456, 0.0]
 
-  - id: grey_xyz_roundtrip
+  - id: xyz_to_displayp3_rgb
+    description: Grey converts back to equal parts of R, G and B.
     function: OT_DisplayP3::xyz_to_displayp3_rgb
-    inputs:
-      X: 0.4752279635258355
-      Y: 0.4999999999999995
-      Z: 0.5445288753799394
-    tolerance: { ulp: 5 }
-    oracle:
-      inline:
-        R: 0.5
-        G: 0.5
-        B: 0.5
+    inputs: { X: 0.47522796, Y: 0.5, Z: 0.54452888 }
+    oracle: { inline: { R: 0.5, G: 0.5, B: 0.5 } }
 
-  - id: encode_to_display_clamps_negatives
-    description: Negatives clamp to 0.0; values above 1 clamp to 1.0 before encoding.
+  - id: encode_to_display
+    description: Values are limited to the range 0 to 1, then encoded as sRGB.
     function: OT_DisplayP3::encode_to_display
     inputs: { R_lin: -0.25, G_lin: 1.5, B_lin: 0.18 }
-    tolerance: { abs: 1.0e-5 }
     oracle:
       inline:
-        R_enc: 0.0
-        G_enc: 1.0
-        B_enc: 0.46135613       # linear_to_srgb(0.18)
+        R_enc: 0.0            # below 0, so it becomes 0
+        G_enc: 1.0            # above 1, so it becomes 1
+        B_enc: 0.46135613     # in range, so it is only encoded

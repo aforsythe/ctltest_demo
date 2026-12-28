@@ -1,8 +1,11 @@
 #!/usr/bin/env python3
-"""Generate the input + reference EXRs for the image-mode test suite.
+"""Make the two images used by tests/OT_OutputTransform_test.yaml.
 
-The chain below is a Python mirror of OT_OutputTransform — keep them
-in lockstep, otherwise the image-mode oracle drifts.
+This does the same math as ctl/OT_OutputTransform.ctl, but in Python, so the
+reference image does not come from the code being tested. If you change the
+math in the CTL on purpose, make the same change here and run this again.
+
+Needs the numpy and OpenEXR Python packages.
 """
 import os
 import sys
@@ -11,8 +14,8 @@ import numpy as np
 import OpenEXR
 
 
-# 24 Macbeth-like patches in encoded sRGB. Exact values aren't load-
-# bearing; they only need to be deterministic.
+# 24 color patches in encoded sRGB, similar to a Macbeth chart. The exact
+# colors do not matter, as long as they stay the same.
 MACBETH_SRGB = np.array([
     [115/255,  82/255,  68/255],
     [194/255, 150/255, 130/255],

@@ -1,37 +1,36 @@
+# Shows: running tests that are written in CTL.
+#
+# The tests themselves are in test_OT_Properties.ctl. This file lists them.
+# There is no `inputs` or `oracle` here, because the CTL code does the checking.
+
 version: 1
 suite: OT_Properties
 
 modules:
   - test_OT_Properties
-  - OT_Encoding
-  - OT_Tonescale
-  - OT_Colorspace
 
 module_paths:
-  - .
+  - .                       # this folder, for test_OT_Properties.ctl
   - ../ctl
 
 tests:
-  - id: encode_decode_roundtrip_sweep
-    description: srgb_to_linear ∘ linear_to_srgb == identity over a 21-step sweep.
-    mode: ctl_native
-    function: test_OT_Properties::test_encode_decode_roundtrip_sweep
-    tags: [property, sweep]
 
-  - id: tonescale_monotonic
-    description: SDR tonescale is non-decreasing across x ∈ [0.05, 5.0].
-    mode: ctl_native
-    function: test_OT_Properties::test_tonescale_monotonic
-    tags: [property, monotonicity]
+  - id: encode_then_decode
+    description: Encoding and then decoding gives the same value back.
+    mode: ctl_native        # "the test is written in CTL"
+    function: test_OT_Properties::test_encode_then_decode
 
-  - id: rec709_matrix_pair_inverts
-    description: rec709_rgb_to_xyz ∘ xyz_to_rec709_rgb == identity within 1e-5.
+  - id: tonescale_never_goes_down
+    description: A brighter input never gives a darker output.
     mode: ctl_native
-    function: test_OT_Properties::test_rec709_matrix_pair_inverts
-    tags: [property, invariance]
+    function: test_OT_Properties::test_tonescale_never_goes_down
 
-  - id: pipeline_intermediate_in_range
-    description: Mid-pipeline assertion — the use case YAML can't express.
+  - id: rgb_to_xyz_and_back
+    description: Converting to XYZ and back gives the same RGB.
     mode: ctl_native
-    function: test_OT_Properties::test_pipeline_intermediate_in_range
-    tags: [intermediate]
+    function: test_OT_Properties::test_rgb_to_xyz_and_back
+
+  - id: middle_grey_step_by_step
+    description: Middle grey has a sensible value after each step.
+    mode: ctl_native
+    function: test_OT_Properties::test_middle_grey_step_by_step

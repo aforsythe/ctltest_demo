@@ -1,9 +1,17 @@
-// CTL-native tests. Each `void test_*()` is a case driven by
-// test_OT_Properties_suite.yaml.
+// Tests written in CTL instead of YAML. Use this when a test needs a loop, or
+// needs to check a value partway through a calculation.
+//
+// Each test is a function with no parameters that returns void. Inside it,
+// call the testkit functions to do the checking:
+//
+//   testkit::expect_near_f(got, expected, limit)   the two are this close
+//   testkit::expect_true(condition)                the condition holds
+//
+// test_OT_Properties_suite.yaml lists which of these functions to run.
 
 ctlversion 1;
 
-import "testkit";
+import "testkit";          // comes with ctltest
 import "OT_Encoding";
 import "OT_Tonescale";
 import "OT_Colorspace";
@@ -11,8 +19,9 @@ import "OT_Colorspace";
 namespace test_OT_Properties
 {
 
+// Encoding a value and then decoding it should give the same value back.
 void
-test_encode_decode_roundtrip_sweep()
+test_encode_then_decode()
 {
     for (int i = 0; i <= 20; i = i + 1)
     {
@@ -24,8 +33,9 @@ test_encode_decode_roundtrip_sweep()
     }
 }
 
+// A brighter input should never give a darker output.
 void
-test_tonescale_monotonic()
+test_tonescale_never_goes_down()
 {
     OT_Tonescale::TSParams p;
     p.exposure    = 1.0;
@@ -43,8 +53,9 @@ test_tonescale_monotonic()
     }
 }
 
+// Converting RGB to XYZ and back should give the same RGB.
 void
-test_rec709_matrix_pair_inverts()
+test_rgb_to_xyz_and_back()
 {
     float R = 0.42;
     float G = 0.18;
@@ -65,10 +76,9 @@ test_rec709_matrix_pair_inverts()
     testkit::expect_near_f(B2, B, 1e-5);
 }
 
-// Asserts on a mid-pipeline value that isn't a public output of the
-// chain — the case YAML can't express.
+// Check a value in the middle of the calculation, not only the final answer.
 void
-test_pipeline_intermediate_in_range()
+test_middle_grey_step_by_step()
 {
     float enc = 0.5;
     float lin = OT_Encoding::srgb_to_linear(enc);

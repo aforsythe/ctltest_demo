@@ -1,3 +1,5 @@
+# Shows: a snapshot, which compares against answers saved from an earlier run.
+
 version: 1
 suite: OT_Tonescale
 
@@ -12,52 +14,38 @@ defaults:
     abs: 1.0e-6
 
 tests:
-  - id: zero_in_zero_out
-    function: OT_Tonescale::tonescale
-    inputs:
-      x_in: 0.0
-      p: { exposure: 1.0, white_point: 4.0, shoulder: 0.0 }
-    tolerance: { abs: 0.0 }
-    oracle:
-      inline: { return: 0.0 }
 
-  - id: negative_clamps_to_zero
+  - id: tonescale
     function: OT_Tonescale::tonescale
-    inputs:
-      x_in: -0.5
-      p: { exposure: 1.0, white_point: 4.0, shoulder: 0.0 }
-    oracle:
-      inline: { return: 0.0 }
+    table:
+      inputs:  [x_in, p]
+      outputs: [return]
+      rows:
+        # Black stays black, and negative light becomes black.
+        - [0.0,  { exposure: 1.0, white_point: 4.0, shoulder: 0.0 }, 0.0]
+        - [-0.5, { exposure: 1.0, white_point: 4.0, shoulder: 0.0 }, 0.0]
+        # With shoulder = 1 the curve is a straight line, x / white_point,
+        # that stops at 1.
+        - [2.0,  { exposure: 1.0, white_point: 4.0, shoulder: 1.0 }, 0.5]
+        - [8.0,  { exposure: 1.0, white_point: 4.0, shoulder: 1.0 }, 1.0]
+        # Doubling the exposure of 0.5 gives the same answer as 1.0.
+        - [1.0,  { exposure: 1.0, white_point: 4.0, shoulder: 0.0 }, 0.53125]
+        - [0.5,  { exposure: 2.0, white_point: 4.0, shoulder: 0.0 }, 0.53125]
 
-  - id: pure_clip_at_shoulder_one
-    description: shoulder=1 collapses to x/white_point, clipped at 1.
-    function: OT_Tonescale::tonescale
-    inputs:
-      x_in: 2.0
-      p: { exposure: 1.0, white_point: 4.0, shoulder: 1.0 }
-    oracle:
-      inline: { return: 0.5 }
+  # ---- A snapshot ------------------------------------------------------
+  #
+  # This function returns 256 numbers, too many to type in by hand. So we ran
+  # it once, checked that the curve looked right, and saved the answers in
+  # snapshots/sdr_lut_256.yaml. The test fails if the answers ever change.
+  #
+  # A snapshot only tells you that something changed. It can not tell you
+  # whether the saved answers were right in the first place.
+  #
+  # If you change the curve on purpose, save the new answers with:
+  #   ./run_tests.sh --update-snapshots tests/OT_Tonescale_test.yaml
 
-  - id: pure_clip_above_white
-    function: OT_Tonescale::tonescale
-    inputs:
-      x_in: 8.0
-      p: { exposure: 1.0, white_point: 4.0, shoulder: 1.0 }
-    oracle:
-      inline: { return: 1.0 }
-
-  - id: exposure_scales_input
-    description: exposure=2, x=0.5 evaluates as if exposure=1, x=1.0.
-    function: OT_Tonescale::tonescale
-    inputs:
-      x_in: 0.5
-      p: { exposure: 2.0, white_point: 4.0, shoulder: 0.0 }
-    tolerance: { rel: 1.0e-6 }
-    oracle:
-      inline: { return: 0.53125 }       # (1 * (1 + 1/16)) / (1 + 1)
-
-  - id: sdr_lut_snapshot
-    description: 256 samples of the SDR curve over x ∈ [0, 4].
+  - id: sdr_curve_has_not_changed
+    description: 256 points along the SDR curve, from x = 0 to x = 4.
     function: OT_Tonescale::sample_lut_256
     inputs:
       p: { exposure: 1.0, white_point: 4.0, shoulder: 0.25 }
@@ -66,4 +54,4 @@ tests:
     oracle:
       snapshot:
         path: snapshots/sdr_lut_256.yaml
-        writable: true
+        writable: true                # allows --update-snapshots to replace the file

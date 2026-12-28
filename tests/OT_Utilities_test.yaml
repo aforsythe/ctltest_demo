@@ -1,81 +1,96 @@
-version: 1
-suite: OT_Utilities
+# START HERE.
+#
+# A test calls one CTL function with values you pick, then checks that the
+# answer is the one you expect. This file shows the three ways to write that
+# down, from longest to shortest. They all do the same job.
 
-modules:
+version: 1                  # always 1
+suite: OT_Utilities         # a name for this file's tests, shown in the results
+
+modules:                    # the CTL files to load, without the ".ctl"
   - OT_Utilities
 
-module_paths:
+module_paths:               # the folders to look in, starting from this file
   - ../ctl
 
 defaults:
   tolerance:
-    abs: 1.0e-6
+    abs: 1.0e-6             # an answer this close to the expected one passes
 
 tests:
-  - id: clamp_below
+
+  # ---- 1. A test written out in full ----------------------------------
+
+  - id: clamp_keeps_a_value_in_range        # a unique name, no spaces
+    description: A value between lo and hi comes back unchanged.
+    function: OT_Utilities::clamp_f         # which CTL function to call
+    inputs:                                 # its parameters, by name
+      x: 0.42
+      lo: 0.0
+      hi: 1.0
+    oracle:                                 # the answer you expect...
+      inline:                               # ...written right here
+        return: 0.42                        # "return" is the return value
+
+  # ---- 2. The same kind of test on fewer lines ------------------------
+
+  - id: clamp_raises_a_low_value
     function: OT_Utilities::clamp_f
     inputs: { x: -2.5, lo: 0.0, hi: 1.0 }
-    oracle:
-      inline: { return: 0.0 }
+    oracle: { inline: { return: 0.0 } }
 
-  - id: clamp_above
+  # ---- 3. A table: many sets of values for one function ----------------
+  #
+  # Each row lists the inputs, then the expected answer. Each row counts as
+  # its own test. The rows here are named clamp[0], clamp[1] and so on.
+
+  - id: clamp
     function: OT_Utilities::clamp_f
-    inputs: { x: 2.5, lo: 0.0, hi: 1.0 }
-    oracle:
-      inline: { return: 1.0 }
+    table:
+      inputs:  [x, lo, hi]
+      outputs: [return]
+      rows:
+        #  x     lo   hi   expected
+        - [-2.5, 0.0, 1.0, 0.0]       # too low, so we get lo
+        - [0.0,  0.0, 1.0, 0.0]       # exactly lo
+        - [0.42, 0.0, 1.0, 0.42]      # in range
+        - [1.0,  0.0, 1.0, 1.0]       # exactly hi
+        - [2.5,  0.0, 1.0, 1.0]       # too high, so we get hi
 
-  - id: clamp_inside
-    function: OT_Utilities::clamp_f
-    inputs: { x: 0.42, lo: 0.0, hi: 1.0 }
-    oracle:
-      inline: { return: 0.42 }
+  # ---- More tables -----------------------------------------------------
 
-  - id: lerp_endpoint_t0
+  - id: lerp
+    description: t = 0 gives a, t = 1 gives b, and t = 0.5 is halfway.
     function: OT_Utilities::lerp_f
-    inputs: { a: 1.0, b: 5.0, t: 0.0 }
-    tolerance: { abs: 0.0 }
-    oracle:
-      inline: { return: 1.0 }
+    table:
+      inputs:  [a, b, t]
+      outputs: [return]
+      rows:
+        - [1.0, 5.0, 0.0, 1.0]
+        - [1.0, 5.0, 0.5, 3.0]
+        - [1.0, 5.0, 1.0, 5.0]
 
-  - id: lerp_endpoint_t1
-    function: OT_Utilities::lerp_f
-    inputs: { a: 1.0, b: 5.0, t: 1.0 }
-    tolerance: { abs: 0.0 }
-    oracle:
-      inline: { return: 5.0 }
-
-  - id: lerp_third_ulp
-    description: t = 1/3 nearest-FP32; verifies ulp tolerance handling.
-    function: OT_Utilities::lerp_f
-    inputs: { a: 0.0, b: 1.0, t: 0.3333333432674408 }
-    tolerance: { ulp: 1 }
-    oracle:
-      inline: { return: 0.3333333432674408 }
-
-  - id: log2_below_floor
-    description: Negative input is floored to floor_pos before log2.
+  - id: safe_log2
+    description: Inputs below floor_pos are raised to floor_pos first.
     function: OT_Utilities::safe_log2
-    inputs: { x: -1.0, floor_pos: 0.0009765625 }    # 2^-10
-    tolerance: { abs: 1.0e-5 }
-    oracle:
-      inline: { return: -10.0 }
+    tolerance: { abs: 1.0e-5 }        # replaces the 1.0e-6 at the top of the file
+    table:
+      inputs:  [x, floor_pos]
+      outputs: [return]
+      rows:
+        - [1.0,    1.0e-10,      0.0]
+        - [1024.0, 1.0e-10,      10.0]
+        - [-1.0,   0.0009765625, -10.0]    # 0.0009765625 is 2 to the power -10
 
-  - id: log2_relative_tol
-    function: OT_Utilities::safe_log2
-    inputs: { x: 1024.0, floor_pos: 1.0e-10 }
-    tolerance: { rel: 1.0e-6 }
-    oracle:
-      inline: { return: 10.0 }
-
-  - id: pow_negative_base_returns_zero
+  - id: safe_pow
+    description: A base of zero or less gives 0 instead of an invalid number.
     function: OT_Utilities::safe_pow
-    inputs: { base: -2.0, exponent: 0.5 }
-    oracle:
-      inline: { return: 0.0 }
-
-  - id: pow_normal
-    function: OT_Utilities::safe_pow
-    inputs: { base: 2.0, exponent: 10.0 }
-    tolerance: { rel: 1.0e-6 }
-    oracle:
-      inline: { return: 1024.0 }
+    tolerance: { rel: 1.0e-6 }        # also allow an error of one part in a million,
+                                      # which suits large answers such as 1024
+    table:
+      inputs:  [base, exponent]
+      outputs: [return]
+      rows:
+        - [2.0,  10.0, 1024.0]
+        - [0.0,  2.0,  0.0]
+        - [-2.0, 0.5,  0.0]

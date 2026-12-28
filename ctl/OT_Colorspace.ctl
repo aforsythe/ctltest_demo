@@ -10,8 +10,8 @@ const int SURROUND_AVERAGE = 2;
 
 struct ViewingCondition
 {
-    float white_x;
-    float white_y;
+    float white_x;        // not used by this demo
+    float white_y;        // not used by this demo
     int   surround;
     float adapting_lum;   // cd/m^2
 };
