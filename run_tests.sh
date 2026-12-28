@@ -3,7 +3,7 @@
 #
 #   ./run_tests.sh                                run every test
 #   ./run_tests.sh tests/OT_Hue_test.yaml         run the tests in one file
-#   ./run_tests.sh --filter clamp tests/          run only the test named "clamp"
+#   ./run_tests.sh --filter clamp tests/          run the test (or table) named "clamp"
 
 set -euo pipefail
 

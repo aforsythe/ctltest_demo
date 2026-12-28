@@ -33,7 +33,7 @@ On a Mac with [Homebrew](https://brew.sh):
 brew install cmake openexr imath yaml-cpp
 ```
 
-On Ubuntu 22.04 or later:
+On Ubuntu 24.04:
 
 ```bash
 sudo apt-get install git build-essential cmake libtiff-dev libimath-dev libopenexr-dev libyaml-cpp-dev
@@ -62,7 +62,7 @@ You can also run fewer tests:
 
 ```bash
 ./run_tests.sh tests/OT_Hue_test.yaml          # one file
-./run_tests.sh --filter clamp tests/           # one test, by name
+./run_tests.sh --filter clamp tests/           # one test by name, or every row if it is a table
 ./run_tests.sh --filter 'clamp*' tests/        # every test whose name starts with "clamp"
 ```
 
