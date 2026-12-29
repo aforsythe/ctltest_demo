@@ -82,10 +82,44 @@ what the function really gave. `abs=8.000e-02` is the size of the error, 0.08.
 
 Change it back to `0.42` and the test passes again.
 
-## Test many values at once
+## Ways to give the right answer
 
-You often want to try one function with several sets of values. Put them in a
-table, with one set per row. List the inputs first, then the expected answer:
+Every test needs to know the right answer. There are six ways to give it. Most
+tests need only the first two.
+
+| Way | Use it when | Example |
+|---|---|---|
+| [`inline`](#inline-write-the-answer-in-the-test) | You know the answer, and it is short enough to type | [`OT_Utilities_test.yaml`](tests/OT_Utilities_test.yaml) |
+| [`table`](#table-many-sets-of-values) | You want to try one function with several sets of values | [`OT_Utilities_test.yaml`](tests/OT_Utilities_test.yaml) |
+| [`csv`](#csv-a-long-list-of-values) | You have a long list of values from a spreadsheet or a script | [`OT_Encoding_test.yaml`](tests/OT_Encoding_test.yaml) |
+| [`exr`](#exr-a-whole-image) | You have a reference image you trust | [`OT_OutputTransform_test.yaml`](tests/OT_OutputTransform_test.yaml) |
+| [`snapshot`](#snapshot-has-anything-changed) | You want to know if a large set of numbers ever changes | [`OT_Tonescale_test.yaml`](tests/OT_Tonescale_test.yaml) |
+| [Written in CTL](#tests-written-in-ctl) | You need a loop, or want to check a rule | [`test_OT_Properties.ctl`](tests/test_OT_Properties.ctl) |
+
+Try to get the right answer from somewhere other than the function you are
+testing: work it out by hand, in a spreadsheet, or in another language. If you
+copy it from the function's own output, the test can not tell you that the answer
+was wrong all along.
+
+### `inline`: write the answer in the test
+
+**Use it when** you know the answer and it is short. Start with this one.
+
+*A value of -2.5, limited to the range 0 to 1, should give 0.*
+
+```yaml
+- id: clamp_raises_a_low_value
+  function: OT_Utilities::clamp_f
+  inputs: { x: -2.5, lo: 0.0, hi: 1.0 }
+  oracle: { inline: { return: 0.0 } }
+```
+
+### `table`: many sets of values
+
+**Use it when** you want to try one function with several sets of values, such as
+the ends of a range, the middle, and values outside it.
+
+*Check a value that is too low, one in range, and one that is too high.*
 
 ```yaml
 - id: clamp
@@ -100,9 +134,103 @@ table, with one set per row. List the inputs first, then the expected answer:
       - [2.5,  0.0, 1.0, 1.0]
 ```
 
+Each row lists the inputs, then the expected answer. A table takes the place of
+`inputs` and `oracle`.
+
 Each row counts as its own test. They are named `clamp[0]`, `clamp[1]` and
 `clamp[2]`, counting from 0, and the results show the inputs of each row. To run
 just the last one, use `--filter 'clamp[2]'`.
+
+### `csv`: a long list of values
+
+**Use it when** you have a long list, or the values come from a spreadsheet, a
+measurement, or a script. For a short list, a table is easier to read.
+
+*I worked out points along the sRGB curve in Python. Does the CTL give the same
+ones?*
+
+```yaml
+- id: linear_to_srgb_from_csv
+  mode: sweep                       # "sweep" means: read the values from CSV files
+  function: OT_Encoding::linear_to_srgb
+  sweep:
+    inputs: OT_Encoding_inputs.csv
+  oracle:
+    csv: OT_Encoding_expected.csv
+```
+
+The first line of each file names the columns. After that, the first row of inputs
+goes with the first row of expected answers, and so on.
+
+### `exr`: a whole image
+
+**Use it when** you have a reference image you trust, from another program, an
+earlier release, or a published standard.
+
+*Run a test chart through the output transform. Does it match the reference?*
+
+```yaml
+- id: color_patches
+  mode: image                       # "image" means: read the values from an image
+  function: OT_OutputTransform::output_transform_pixel
+  image:
+    input: references/macbeth_rec709_src.exr
+    input_channels:  { R: R, G: G, B: B }                 # CTL input: image channel
+    output_channels: { R: R_out, G: G_out, B: B_out }     # image channel: CTL output
+  oracle:
+    exr: references/macbeth_rec709_ref.exr
+```
+
+An image tells you that something is wrong, but not why. Add a small table that
+tests a few single pixels too.
+
+### `snapshot`: has anything changed?
+
+A snapshot is a file of answers saved from an earlier run.
+
+**Use it when** there are too many numbers to type, or you are about to tidy up
+some code and want to know if its answers change.
+
+*This function gives 256 numbers. We checked the curve once. Tell me if it ever
+changes.*
+
+```yaml
+- id: sdr_curve_has_not_changed
+  function: OT_Tonescale::sample_lut_256
+  inputs:
+    p: { exposure: 1.0, white_point: 4.0, shoulder: 0.25 }
+    x_min: 0.0
+    x_max: 4.0
+  oracle:
+    snapshot:
+      path: snapshots/sdr_lut_256.yaml
+      writable: true                # allows --update-snapshots to replace the file
+```
+
+To save the answers for a new test the first time, run:
+
+```bash
+./run_tests.sh --update-snapshots --allow-new-snapshots path/to/your_file.yaml
+```
+
+A snapshot can not tell you that the saved answers were right, only that they are
+different now. Check them before you save them.
+
+### Tests written in CTL
+
+**Use this when** you need a loop, you want to check a rule and not exact numbers,
+or you want to look at a value partway through a calculation.
+
+*A brighter input should never give a darker output.*
+
+```ctl
+float curr = OT_Tonescale::tonescale(x, p);
+testkit::expect_true(curr >= prev);
+```
+
+The CTL code does the checking, so there is no `oracle`. A
+[short YAML file](tests/test_OT_Properties_suite.yaml) lists which CTL tests to
+run.
 
 ## Write your own
 
@@ -135,20 +263,17 @@ Then run it with `./run_tests.sh path/to/your_file.yaml`.
 Indentation matters in these files. Use spaces, not tabs, and line everything up as
 shown.
 
-## Which example should I look at?
+## More examples
 
-Start with the first file and go down the list. Each one adds something new.
+These show how to handle different kinds of functions:
 
 | I want to... | Look at |
 |---|---|
-| Learn the basics and use a table | [`OT_Utilities_test.yaml`](tests/OT_Utilities_test.yaml) |
-| Keep a long list of values in CSV files, or test `half` functions | [`OT_Encoding_test.yaml`](tests/OT_Encoding_test.yaml) |
 | Test a function with several outputs, or one that takes a struct | [`OT_Colorspace_test.yaml`](tests/OT_Colorspace_test.yaml) |
-| Test a function that returns a struct, or note a problem I can't fix yet | [`OT_Hue_test.yaml`](tests/OT_Hue_test.yaml) |
+| Test a function that returns a struct | [`OT_Hue_test.yaml`](tests/OT_Hue_test.yaml) |
+| Keep a test for a problem I can't fix yet | [`OT_Hue_test.yaml`](tests/OT_Hue_test.yaml) |
+| Test a `half` function | [`OT_Encoding_test.yaml`](tests/OT_Encoding_test.yaml) |
 | Test a CTL file that imports another one | [`OT_DisplayP3_test.yaml`](tests/OT_DisplayP3_test.yaml) |
-| Find out when a big set of answers changes | [`OT_Tonescale_test.yaml`](tests/OT_Tonescale_test.yaml) |
-| Compare a whole image with a reference image | [`OT_OutputTransform_test.yaml`](tests/OT_OutputTransform_test.yaml) |
-| Use a loop, or check a value partway through | [`test_OT_Properties.ctl`](tests/test_OT_Properties.ctl) and [`its list`](tests/test_OT_Properties_suite.yaml) |
 
 ## How close is close enough?
 
@@ -178,6 +303,7 @@ Two rules to remember:
 | `expected <unmentioned; ...>` | The function has an output your test doesn't mention. Add it to the expected answers. |
 | `Cannot find CTL module` | Check the names under `modules` and the folders under `module_paths`. |
 | `no test id matches 'clmap'` | No test has the name you gave to `--filter`. |
+| `snapshot not yet recorded` | There are no saved answers yet. See [`snapshot`](#snapshot-has-anything-changed). |
 
 ## Words you will see
 
@@ -230,13 +356,13 @@ python3 scripts/build_reference_exr.py
 branch that adds tables on top of it,
 [`feature/module-test-table`](https://github.com/aforsythe/CTL/tree/feature/module-test-table).
 
-The full documentation is more technical than this page:
+To read more:
 
-- [Quickstart](https://github.com/aforsythe/CTL/blob/feature/module-test-table/moduletest/docs/QUICKSTART.md)
+- [Your first test](https://github.com/aforsythe/CTL/blob/feature/module-test-table/moduletest/docs/QUICKSTART.md)
 - [Everything you can write in a test file](https://github.com/aforsythe/CTL/blob/feature/module-test-table/moduletest/docs/YAML_SCHEMA.md)
 - [More about tolerance](https://github.com/aforsythe/CTL/blob/feature/module-test-table/moduletest/docs/TOLERANCE.md)
 - [Command-line options](https://github.com/aforsythe/CTL/blob/feature/module-test-table/moduletest/docs/CLI.md)
-- [Functions for tests written in CTL](https://github.com/aforsythe/CTL/blob/feature/module-test-table/moduletest/docs/TESTKIT_API.md)
+- [Tests written in CTL](https://github.com/aforsythe/CTL/blob/feature/module-test-table/moduletest/docs/TESTKIT_API.md)
 
 ## License
 

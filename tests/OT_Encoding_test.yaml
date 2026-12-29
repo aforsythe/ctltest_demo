@@ -82,7 +82,9 @@ tests:
 
   # ---- A table kept in CSV files ---------------------------------------
   #
-  # Good for long lists, or values that come from a spreadsheet or a script.
+  # Use this when you have a long list of values, or they come from a
+  # spreadsheet or a script. For a short list, a table is easier to read.
+  #
   # The first row of the inputs file goes with the first row of the expected
   # file, and so on. All 20 rows together count as one test. If a row is wrong,
   # the message says which one, counting from 0.

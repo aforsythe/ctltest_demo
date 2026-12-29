@@ -34,6 +34,9 @@ tests:
 
   # ---- A snapshot ------------------------------------------------------
   #
+  # Use this when there are too many numbers to type, or when you want to know
+  # if tidying up some code changes its answers.
+  #
   # This function returns 256 numbers, too many to type in by hand. So we ran
   # it once, checked that the curve looked right, and saved the answers in
   # snapshots/sdr_lut_256.yaml. The test fails if the answers ever change.

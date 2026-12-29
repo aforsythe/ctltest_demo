@@ -32,6 +32,8 @@ tests:
 
   # ---- An image --------------------------------------------------------
   #
+  # Use this when you have a reference image that you trust.
+  #
   # The input is a strip of 24 color patches, like a Macbeth chart. Every pixel
   # goes through the function, and the result is compared with the reference
   # image. scripts/build_reference_exr.py makes both images, doing the same
