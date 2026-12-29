@@ -299,7 +299,10 @@ Two rules to remember:
 |---|---|
 | `unknown key 'tolerence' in test` | A word is misspelled. The message gives the line number and the words you can use. |
 | `table row 4 has 3 values, expected 4` | That row is missing a value. Rows count from 0, so row 4 is the fifth. |
-| `no value supplied for required input 'lo'` | An input is missing, or its name doesn't match the CTL. |
+| `'...' has no input named 'low'` | The name of an input is misspelled. The message lists the right names. |
+| `no value supplied for required input 'lo'` | An input is missing. |
+| `expected a whole number` | The CTL input is an `int`, so it can't hold a number like `3.7`. |
+| `expected a number, true or false` | There is text where a number should be, such as `0,5`. |
 | `expected <unmentioned; ...>` | The function has an output your test doesn't mention. Add it to the expected answers. |
 | `Cannot find CTL module` | Check the names under `modules` and the folders under `module_paths`. |
 | `no test id matches 'clmap'` | No test has the name you gave to `--filter`. |

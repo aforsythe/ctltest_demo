@@ -8,7 +8,7 @@ set -euo pipefail
 
 : "${CTL_REPO:=https://github.com/aforsythe/CTL.git}"
 # A commit on the feature/module-test-table branch.
-: "${CTL_REF:=8e0130ac6aa667b90276c4e840d89696ed4e94c1}"
+: "${CTL_REF:=94fe0efb884cc13fba93717114c84305fc6fa53c}"
 
 repo_root="$(cd "$(dirname "$0")/.." && pwd)"
 : "${CTLTEST_DEMO_CTL_DIR:=$repo_root/build/ctl}"
